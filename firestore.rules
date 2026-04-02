@@ -1,0 +1,85 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Helper Functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+    function uidUnchanged() {
+      return !('uid' in request.resource.data) || request.resource.data.uid == request.auth.uid;
+    }
+    function uidNotModified() {
+      return !('uid' in request.resource.data) || request.resource.data.uid == resource.data.uid;
+    }
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    // Domain Validators
+    function isValidUser(data) {
+      return hasRequiredFields(['uid', 'email', 'firstName', 'lastName', 'address', 'createdAt']) &&
+             data.uid is string && data.uid.size() > 0 && data.uid.size() < 100 &&
+             data.email is string && data.email.size() > 0 && data.email.size() < 100 &&
+             data.firstName is string && data.firstName.size() >= 0 && data.firstName.size() < 100 &&
+             (!('middleName' in data) || (data.middleName is string && data.middleName.size() >= 0 && data.middleName.size() < 100)) &&
+             data.lastName is string && data.lastName.size() >= 0 && data.lastName.size() < 100 &&
+             data.address is string && data.address.size() >= 0 && data.address.size() < 1000 &&
+             (!('phone' in data) || (data.phone is string && data.phone.size() >= 0 && data.phone.size() < 50)) &&
+             (!('emailVerified' in data) || data.emailVerified is bool) &&
+             (!('phoneVerified' in data) || data.phoneVerified is bool) &&
+             (!('role' in data) || (data.role is string && (data.role == 'user' || (data.role == 'admin' && data.email == 'khwrwmbasu68@gmail.com')))) &&
+             data.createdAt is string && data.createdAt.size() > 0;
+    }
+
+    function isValidPhoneLookup(data) {
+      return hasRequiredFields(['email']) && data.email is string && data.email.size() > 0;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() && 
+             (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
+             (request.auth.token.email == 'khwrwmbasu68@gmail.com' && request.auth.token.email_verified == true));
+    }
+
+    function isValidProduct(data) {
+      return hasRequiredFields(['name', 'description', 'price', 'image', 'category', 'stock']) &&
+             data.name is string && data.name.size() > 0 && data.name.size() < 200 &&
+             data.description is string && data.description.size() >= 0 && data.description.size() < 2000 &&
+             data.price is number && data.price >= 0 &&
+             data.image is string && data.image.size() >= 0 && data.image.size() < 1048576 &&
+             data.category is string && data.category.size() >= 0 && data.category.size() < 100 &&
+             data.stock is number && data.stock >= 0;
+    }
+
+    function isValidStoreSettings(data) {
+      return hasRequiredFields(['heroImage']) &&
+             data.heroImage is string && data.heroImage.size() >= 0 && data.heroImage.size() < 1048576;
+    }
+
+    match /users/{userId} {
+      allow read: if true;
+      allow write: if isOwner(userId);
+    }
+
+    match /phone_lookups/{phoneNumber} {
+      allow read: if true;
+      allow create, update: if isAuthenticated() && isValidPhoneLookup(request.resource.data);
+      allow delete: if isAuthenticated();
+    }
+
+    match /products/{productId} {
+      allow read: if true;
+      allow create, update: if isAdmin() && isValidProduct(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /settings/{settingId} {
+      allow read: if true;
+      allow create, update: if isAdmin() && isValidStoreSettings(request.resource.data);
+      allow delete: if isAdmin();
+    }
+  }
+}

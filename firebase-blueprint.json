@@ -1,0 +1,72 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "User profile data",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "phone": { "type": "string" },
+        "firstName": { "type": "string" },
+        "middleName": { "type": "string" },
+        "lastName": { "type": "string" },
+        "address": { "type": "string" },
+        "emailVerified": { "type": "boolean" },
+        "phoneVerified": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "firstName", "lastName", "address", "createdAt"]
+    },
+    "PhoneLookup": {
+      "title": "PhoneLookup",
+      "description": "Mapping from phone number to email for login",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "format": "email" }
+      },
+      "required": ["email"]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "Store product details",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "description": { "type": "string" },
+        "price": { "type": "number" },
+        "image": { "type": "string" },
+        "category": { "type": "string" },
+        "stock": { "type": "number" }
+      },
+      "required": ["name", "description", "price", "image", "category", "stock"]
+    },
+    "StoreSettings": {
+      "title": "StoreSettings",
+      "description": "Global store settings like hero image",
+      "type": "object",
+      "properties": {
+        "heroImage": { "type": "string" }
+      },
+      "required": ["heroImage"]
+    }
+  },
+  "firestore": {
+    "users/{userId}": {
+      "schema": { "$ref": "User" },
+      "description": "User profiles"
+    },
+    "phone_lookups/{phoneNumber}": {
+      "schema": { "$ref": "PhoneLookup" },
+      "description": "Public mapping of phone numbers to emails"
+    },
+    "products/{productId}": {
+      "schema": { "$ref": "Product" },
+      "description": "Store products"
+    },
+    "settings/{settingId}": {
+      "schema": { "$ref": "StoreSettings" },
+      "description": "Global store settings"
+    }
+  }
+}
